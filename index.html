@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Слушающий Тишину | Интерактивный мир</title>
+  
+  <!-- СТИЛИ (CSS) -->
+  <style>
+    /* БАЗА */
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Georgia', serif;
+      color: #f0f0f0;
+      background-color: #1a1a1a;
+      background-image: url('https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%B7%D0%B0%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* --- ЗАСТАВКА (INTRO) --- */
+    #intro-screen {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0, 0, 0, 0.9);
+      background-image: url('https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%B7%D0%B0%D1%81%D1%82%D0%B0%D0%B2%D0%BA%D0%B0.jpg');
+      background-size: cover; background-position: center;
+      display: flex; justify-content: center; align-items: center;
+      z-index: 9999;
+      transition: opacity 1s ease-out, visibility 1s;
+    }
+    .intro-content { text-align: center; animation: fadeIn 2s ease-in; }
+    .intro-title {
+      font-size: 4em; color: #d4af37; text-transform: uppercase;
+      letter-spacing: 5px; margin-bottom: 10px;
+      text-shadow: 0 0 20px rgba(212, 175, 55, 0.6);
+    }
+    .intro-subtitle { font-size: 1.5em; color: #ccc; margin-bottom: 40px; font-style: italic; }
+    #enter-btn {
+      padding: 15px 40px; font-size: 1.2em; background: transparent;
+      color: #d4af37; border: 2px solid #d4af37; border-radius: 30px;
+      cursor: pointer; transition: all 0.3s ease;
+      font-family: 'Georgia', serif; text-transform: uppercase; letter-spacing: 2px;
+    }
+    #enter-btn:hover {
+      background: #d4af37; color: #000;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.8); transform: scale(1.05);
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .intro-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+    /* --- ОСНОВНОЙ САЙТ --- */
+    .site-wrapper {
+      max-width: 1000px; margin: 0 auto; padding: 40px 20px;
+      background: rgba(0, 0, 0, 0.75); min-height: 100vh;
+      box-shadow: 0 0 50px rgba(0,0,0,0.8);
+      opacity: 0; transition: opacity 1.5s ease-in;
+    }
+    .site-wrapper.visible { opacity: 1; }
+
+    .content-block {
+      margin-bottom: 80px; text-align: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2); padding-bottom: 60px;
+    }
+    .content-block:last-child { border-bottom: none; }
+    h1 {
+      font-size: 3em; margin-bottom: 40px; text-transform: uppercase;
+      letter-spacing: 4px; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+      border-bottom: 2px solid #d4af37; display: inline-block; padding-bottom: 10px;
+    }
+
+    /* ГАЛЕРЕЯ */
+    .images-row {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 30px;
+    }
+    .image-item {
+      background: rgba(255, 255, 255, 0.05); padding: 15px;
+      border-radius: 12px; transition: all 0.4s ease; width: 160px;
+      backdrop-filter: blur(5px); border: 1px solid rgba(255,255,255,0.1);
+    }
+    .image-item:hover {
+      transform: translateY(-10px); background: rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.5); border-color: #d4af37;
+    }
+    .image-item img {
+      width: 100%; height: auto; border-radius: 8px; display: block; margin-bottom: 10px;
+    }
+    .image-item p {
+      font-size: 0.95em; line-height: 1.4; color: #ddd; font-weight: bold;
+      text-shadow: 1px 1px 2px #000; margin: 0;
+    }
+
+    /* ТЕКСТ */
+    .text-area {
+      background: rgba(0, 0, 0, 0.6); padding: 40px; border-radius: 15px;
+      text-align: left; line-height: 1.8; font-size: 1.15em; color: #e0e0e0;
+      border: 1px solid rgba(212, 175, 55, 0.3);
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.8); max-width: 800px; margin: 0 auto;
+    }
+    .text-area p { margin-bottom: 20px; text-indent: 30px; }
+    .hint { font-style: italic; color: #aaa; margin-bottom: 20px; }
+
+    /* ИНТЕРАКТИВ И КНОПКИ */
+    #past-img, .interactive-img {
+      cursor: pointer; transition: all 0.5s ease; border: 2px solid transparent;
+    }
+    #past-img:hover, .interactive-img:hover {
+      transform: scale(1.03); box-shadow: 0 0 30px rgba(212, 175, 55, 0.6); border-color: #d4af37;
+    }
+    .img-playing {
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.9) !important;
+      border-color: #fff !important; transform: scale(1.05) !important;
+    }
+
+    #music-toggle {
+      position: fixed; top: 20px; right: 20px; z-index: 1000;
+      background: rgba(0, 0, 0, 0.7); border: 2px solid #d4af37;
+      color: #d4af37; padding: 10px 15px; border-radius: 30px;
+      cursor: pointer; font-family: 'Georgia', serif; font-weight: bold;
+      transition: all 0.3s ease; backdrop-filter: blur(5px);
+    }
+    #music-toggle:hover { background: #d4af37; color: #000; transform: scale(1.1); }
+
+    /* АДАПТИВНОСТЬ */
+    @media (max-width: 768px) {
+      .intro-title { font-size: 2.5em; }
+      h1 { font-size: 2em; }
+      .image-item { width: 45%; }
+      .text-area { padding: 20px; font-size: 1em; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- АУДИО ФАЙЛЫ -->
+  <audio id="bg-music" loop>
+    <source src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BC%D1%83%D0%B7%D1%8B%D0%BA%D0%B0.mp3" type="audio/mpeg">
+  </audio>
+
+  <!-- ЭКРАН ПРИВЕТСТВИЯ -->
+  <div id="intro-screen">
+    <div class="intro-content">
+      <h1 class="intro-title">СЛУШАЮЩИЙ ТИШИНУ</h1>
+      <p class="intro-subtitle">Добро пожаловать в мир, где время дышит...</p>
+      <button id="enter-btn">Перейти в мир книги</button>
+    </div>
+  </div>
+
+  <!-- ОСНОВНОЙ САЙТ -->
+  <div class="site-wrapper" id="main-site" style="display: none;">
+    
+    <!-- КНОПКА УПРАВЛЕНИЯ МУЗЫКОЙ -->
+    <button id="music-toggle" title="Вкл/Выкл музыку">🎵 Музыка: ВКЛ</button>
+
+    <!-- БЛОК 1: ЛОКАЦИИ -->
+    <section id="locations" class="content-block">
+      <h1>Локации</h1>
+      <div class="images-row">
+        
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BD%D0%B0%D1%81%D1%82%D0%BE%D1%8F%D1%89%D0%B5%D0%B5.png" 
+               alt="Настоящее" class="interactive-img"
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BD%D0%B0%D1%81%D1%82%D0%BE%D1%8F%D1%88%D0%B5%D0%B5.mp3">
+          <p>Настоящее</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BA%D0%BE%D0%BC%D0%BD%D0%B0%D1%82%D0%B0.jpg" 
+               alt="Комната" class="interactive-img"
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BA%D0%BE%D0%BC%D0%BD%D0%B0%D1%82%D0%B0.mp3">
+          <p>Комната</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BA%D1%80%D0%B8%D1%81%D1%82%D0%B0%D0%BB.jpg" 
+               alt="Кристалл" class="interactive-img"
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BA%D1%80%D0%B8%D1%81%D1%82%D0%B0%D0%BB.mp3">
+          <p>Кристалл</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BB%D0%B8%D0%B0%D0%BD%D1%8B.png" 
+               alt="Лианы" class="interactive-img"
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BB%D0%B8%D0%B0%D0%BD%D1%8B.mp3">
+          <p>Лианы</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BD%D0%B5%D0%B1%D0%BE.png" 
+               alt="Небо" class="interactive-img"
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BD%D0%B5%D0%B1%D0%BE.mp3">
+          <p>Небо</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- БЛОК 2: ПЕРСОНАЖИ -->
+    <section id="characters" class="content-block">
+      <h1>Персонажи</h1>
+      <div class="images-row">
+        
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/1%2C1.png" 
+               alt="Каэл" class="interactive-img" 
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/1.mp3">
+          <p>Каэл — тихий проводник</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/2%2C1.png" 
+               alt="Мастер Элион" class="interactive-img" 
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/2.mp3">
+          <p>Мастер Элион — учитель</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/3%2C1.png" 
+               alt="Резона" class="interactive-img" 
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/3.mp3">
+          <p>Резона — певица</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/4%2C1.png" 
+               alt="Том" class="interactive-img" 
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/4.mp3">
+          <p>Том — страж</p>
+        </div>
+
+        <div class="image-item">
+          <img src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/5%2C1.png" 
+               alt="Критос" class="interactive-img" 
+               data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/5.mp3">
+          <p>Критос — хранитель света</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- БЛОК 3: ТЕКСТ -->
+    <section id="story" class="content-block">
+      <h1>Глава 1: Слушающий тишину</h1>
+      <div class="text-area">
+        <p>В мире, где время не течёт рекой, а дышит, как живой зверь, жил юноша по имени Каэл. Ему было двадцать лет, но глаза его видели больше, чем у старцев. Кожа бледная, с сероватым оттенком — следствие частых полётов между слоями. Волосы тёмные, заплетённые в косы с костяными бусинами, которые тихо звенели, когда он слушал время. А глаза... глаза светелись фиолетовым светом, редкая мутация Слушающих.</p>
+        <p>Каэл жил на краю Тихого Узла — города, построенного на границе трёх ярусов времени. Его дом был похож на огромный гриб из янтарной смолы, внутри которого светились грибы-симбионты, реагируя на присутствие людей.</p>
+        <p>Каждое утро Каэл выходил на Крышу Ветров — высокую платформу, где воздух был тонким, а время — прозрачным. Он садился на край, свешивал ноги в пропасть и закрывал глаза. Он не смотрел. Он слушал.</p>
+        <p>Прошлое гудело внизу низкими басами, как далёкий гром. Там, в Нижнем Ярусе, лежали тени исчезнувших городов и существ. Иногда оттуда доносились голоса — шёпот тех, кого стёрли из времени.</p>
+        <p>Настоящее пульсировало вокруг него тёплым янтарным светом. Это был ритм сердца мира — тук-пауза, тук-пауза. Каэл научился подстраивать своё дыхание под этот ритм.</p>
+        <p>Будущее звенело вверху тонкими серебряными нитями. Оно было хрупким, как стекло, и постоянно меняло форму. Каэл не любил слушать его слишком долго — от этого начиналась головная боль.</p>
+        <p>— Ты снова здесь, — раздался голос за спиной.</p>
+        <p>Каэл открыл глаза. На крышу поднялся Мастер Элион — древний учитель с белой бородой до пояса, в которую были вплетены звуковые камни. Его глаза были закрыты прозрачными кристальными пластинами, но он видел лучше любого зрячего.</p>
+        <p>— Барабан Тишины дрожал ночью, — сказал Каэл. — Я слышал это сквозь сон.</p>
+        <p>Элион медленно подошёл и сел рядом. Его посох с камертоном на конце тихо вибрировал.</p>
+        <p>— Время теряет ритм, — сказал старец. — Слои трутся друг о друга сильнее обычного. Скоро начнётся Хроно-Сияние.</p>
+        <p>Каэл посмотрел на небо. Там, на горизонте, уже виднелись первые фиолетовые нити Будущего, переплетающиеся с золотыми потоками Настоящего.</p>
+        <p>— Когда?</p>
+        <p>— Через три рассвета. Может, четыре.</p>
+        <p>Элион повернулся к Каэлу. Кристальные пластины на его глазах светились мягким янтарным светом.</p>
+        <p>— Ты готов?</p>
+        <p>Каэл молчал. Он сжал в кармане маленькое Семя Летописи — янтарную капсулу, внутри которой хранился смех его дочери. Той, что исчезла из времени пять лет назад. Той, чью смерть он не смог предотвратить.</p>
+        <p>— Я не знаю, — наконец сказал он. — А если мой ритм снова собьётся? Если я...</p>
+        <p>— Ты не тот мальчик, что был тогда, — перебил его Элион. — Ты слышишь теперь. Не ушами. Сердцем. Иди. Время с тобой.</p>
+        <p>Старик поднялся и направился к выходу. На пороге он остановился.</p>
+        <p>— Завтра на рассвете ты отправишься в путь. Возьми Мембрану Эха. Возьми Камертон. И помни...</p>
+        <p>Элион поднял посох. Камертон на конце издал чистую ноту, которая разнеслась по всему Узлу.</p>
+        <p>— Не играй свою мелодию. Играй мелодию мира. Ты — не дирижёр. Ты — инструмент.</p>
+        <p>Дверь закрылась. Каэл остался один.</p>
+        <p>Он снова закрыл глаза и прислушался. Вдалеке, за горизонтом, за пределами всех трёх ярусов, что-то пульсировало. Тихое, почти неуловимое биение. Первоисточник звал его.</p>
+        <p>Каэл достал из кармана Семя Летописи. Оно светилось тёплым золотым светом — полным любви, а не вины.</p>
+        <p>— Я найду тебя, — прошептал он. — Или погибну, пытаясь.</p>
+        <p>Ветер подул сильнее, заставляя костяные бусины в его косах тихо звенеть. Где-то внизу ударил Барабан Тишины — ритмично, тревожно.</p>
+        <p>Завтра начнётся путь. А сегодня... сегодня Каэл будет слушать. В последний раз перед тем, как время изменится навсегда.</p>
+      </div>
+    </section>
+
+    <!-- БЛОК 4: ПРОШЛОЕ -->
+    <section id="past" class="content-block">
+      <h1>Прошлое</h1>
+      <p class="hint">Нажми на картинку, чтобы услышать звук прошлого</p>
+      <img id="past-img" 
+           src="https://raw.githubusercontent.com/ashashkova02-arch/-/main/%D0%BF%D1%80%D0%BE%D1%88%D0%BB%D0%BE%D0%B5.png" 
+           alt="Прошлое" class="interactive-img"
+           data-audio="https://raw.githubusercontent.com/ashashkova02-arch/-/main/112.mp3">
+    </section>
+
+  </div>
+
+  <!-- СКРИПТЫ (JS) -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const introScreen = document.getElementById('intro-screen');
+      const mainSite = document.getElementById('main-site');
+      const enterBtn = document.getElementById('enter-btn');
+      const bgMusic = document.getElementById('bg-music');
+      const musicToggleBtn = document.getElementById('music-toggle');
+      const interactiveImages = document.querySelectorAll('.interactive-img');
+
+      if (!bgMusic) { console.error("Ошибка: Не найден аудио-элемент"); return; }
+      
+      bgMusic.volume = 0.4;
+      let isBgPlaying = false;
+
+      // Вход на сайт
+      enterBtn.addEventListener('click', () => {
+        bgMusic.play().then(() => {
+          isBgPlaying = true;
+          updateMusicButton();
+        }).catch(err => console.log("Ошибка запуска музыки:", err));
+
+        if(introScreen) introScreen.classList.add('intro-hidden');
+        if(mainSite) {
+          mainSite.style.display = 'block';
+          setTimeout(() => {
+            mainSite.classList.add('visible');
+            setTimeout(() => { if(introScreen) introScreen.style.display = 'none'; }, 1000);
+          }, 50);
+        }
+      });
+
+      // Управление фоном
+      if(musicToggleBtn) {
+        musicToggleBtn.addEventListener('click', () => {
+          if (isBgPlaying) { bgMusic.pause(); isBgPlaying = false; } 
+          else { bgMusic.play(); isBgPlaying = true; }
+          updateMusicButton();
+        });
+      }
+
+      function updateMusicButton() {
+        if (!musicToggleBtn) return;
+        if (isBgPlaying) {
+          musicToggleBtn.textContent = "🎵 Музыка: ВКЛ";
+          musicToggleBtn.style.color = "#d4af37";
+          musicToggleBtn.style.background = "rgba(0,0,0,0.7)";
+        } else {
+          musicToggleBtn.textContent = "🔇 Музыка: ВЫКЛ";
+          musicToggleBtn.style.color = "#888";
+          musicToggleBtn.style.background = "rgba(50,50,50,0.7)";
+        }
+      }
+
+      // Интерактивные картинки
+      const activeAudioMap = new Map();
+      interactiveImages.forEach(img => {
+        img.addEventListener('click', function() {
+          const audioSrc = this.getAttribute('data-audio');
+          if (!audioSrc) return;
+
+          if (activeAudioMap.has(this)) {
+            const audio = activeAudioMap.get(this);
+            audio.pause(); audio.currentTime = 0;
+            activeAudioMap.delete(this);
+            this.classList.remove('img-playing');
+          } else {
+            stopAllImages();
+            const newAudio = new Audio(audioSrc);
+            newAudio.volume = 0.6;
+            newAudio.play().then(() => {
+              activeAudioMap.set(this, newAudio);
+              this.classList.add('img-playing');
+              newAudio.onended = () => {
+                this.classList.remove('img-playing');
+                activeAudioMap.delete(this);
+              };
+            }).catch(err => console.log("Ошибка звука картинки:", err));
+          }
+        });
+      });
+
+      function stopAllImages() {
+        activeAudioMap.forEach((audio, imgElement) => {
+          audio.pause(); audio.currentTime = 0;
+          imgElement.classList.remove('img-playing');
+        });
+        activeAudioMap.clear();
+      }
+    });
+  </script>
+</body>
+</html>
